@@ -28,97 +28,95 @@ st.set_page_config(page_title="Churn Radar", page_icon="💳", layout="wide",
 # ----------------------------------------------------------------------
 # Colours
 # ----------------------------------------------------------------------
-NAVY = "#2E4E8A"
-TEAL = "#1FA2A6"
-GOLD = "#F2A93B"
-CORAL = "#EF6F4F"
-VIOLET = "#7C5CE0"
-SKY = "#3A9BDC"
-GREEN = "#2FAE66"
-RED = "#E5484D"
+# One colour identity: shades of the dashboard blue (the names are old, the colours are all blues).
+NAVY = "#1B2B48"
+TEAL = "#2F4B7C"
+SKY = "#4F72B0"
+VIOLET = "#2F4B7C"
+CORAL = "#4F72B0"
+GOLD = "#2F4B7C"
+GREEN = "#2FAE66"   # only for "existing / stays"
+RED = "#E5484D"     # only for "attrited / leaves"
+THEME_KEY = "|".join([NAVY, TEAL, SKY, VIOLET, CORAL, GOLD, GREEN, RED])  # changes -> cache refreshes
 COLORS = {"Existing": GREEN, "Attrited": RED}
 INCOME_ORDER = ["Less than $40K", "$40K - $60K", "$60K - $80K", "$80K - $120K", "$120K +", "Unknown"]
 
-PALETTE = [
-    (NAVY, SKY),
-    (TEAL, "#3FC1C4"),
-    (VIOLET, "#9B82EA"),
-    (CORAL, "#F4936F"),
-    ("#C08A12", GOLD),
-    (GREEN, "#59C98C"),
-]
+PALETTE = [(TEAL, TEAL)]
 
 # ----------------------------------------------------------------------
 # Look
 # ----------------------------------------------------------------------
 CSS = """
 <style>
-[data-testid="stAppViewContainer"] { background: linear-gradient(160deg, #C3D0E8 0%, #AEBFDF 100%); }
+/* ---------- page: grey background + one big white rounded panel ---------- */
+[data-testid="stAppViewContainer"] { background: #C5CED3; }
 [data-testid="stHeader"] { background: transparent; }
-[data-testid="stMainBlockContainer"], .block-container { padding: 1.2rem 2rem 3rem 2rem; max-width: 100%; }
+[data-testid="stMainBlockContainer"], .block-container {
+    background: #FFFFFF; border-radius: 28px; padding: 1.8rem 2rem 2.5rem 2rem !important;
+    margin: 1rem auto; max-width: calc(100% - 2.4rem) !important;
+    box-shadow: 0 10px 30px rgba(20, 30, 50, 0.14); }
 
-/* ---------- sidebar ---------- */
-[data-testid="stSidebar"] { background: linear-gradient(180deg, #2B4883 0%, #16305F 100%);
-    width: 250px !important; min-width: 250px !important; max-width: 250px !important; }
-[data-testid="stSidebar"] > div:first-child { width: 250px !important; }
-.logo-row { display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 3.1rem;
+/* ---------- sidebar: dark navy, selected item = white pill ---------- */
+[data-testid="stSidebar"] { background: #111D31; width: 250px !important; min-width: 250px !important;
+    max-width: 250px !important; }
+[data-testid="stSidebar"] > div:first-child { width: 250px !important; background: #111D31; }
+.logo-row { display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 3rem;
             margin-top: 0.2rem; line-height: 1.1; }
 .logo-row .bank { animation: floaty 3.2s ease-in-out infinite; }
 .logo-row .card { animation: floaty 3.2s ease-in-out infinite 1.6s; }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .brand { text-align: center; color: #FFFFFF; font-weight: 800; font-size: 1.45rem; letter-spacing: 0.5px;
          margin-top: 0.3rem; }
-.tagline { text-align: center; color: #C9D6F2; font-size: 0.85rem; margin-bottom: 0.4rem; }
-.eng { font-size: 1.02rem; font-weight: 700; color: #FFE7A8; letter-spacing: 0.3px; text-align: center;
-       margin: 0.2rem 0 1.1rem 0; }
+.tagline { text-align: center; color: #8FA0BD; font-size: 0.85rem; margin-bottom: 0.4rem; }
+.eng { font-size: 1.02rem; font-weight: 700; color: #BFD0EE; letter-spacing: 0.3px; text-align: center;
+       margin: 0.2rem 0 1.3rem 0; }
 [data-testid="stSidebar"] [data-testid="stElementContainer"],
 [data-testid="stSidebar"] [data-testid="stButton"],
-[data-testid="stSidebar"] .stButton { width: 100% !important; margin-bottom: 0.55rem; }
+[data-testid="stSidebar"] .stButton { width: 100% !important; margin-bottom: 0.45rem; }
 [data-testid="stSidebar"] .stButton > button,
 [data-testid="stSidebar"] [data-testid="stButton"] > button {
-    width: 100% !important; min-width: 100% !important; height: 64px !important; min-height: 64px !important;
-    max-height: 64px !important; box-sizing: border-box; border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.10); color: #FFFFFF;
-    justify-content: flex-start; padding-left: 1rem; transition: all 0.15s ease; }
-[data-testid="stSidebar"] .stButton > button p { color: inherit; font-size: 1.05rem; font-weight: 700; margin: 0; }
-[data-testid="stSidebar"] .stButton > button:hover { background: rgba(255, 255, 255, 0.24); border-color: #FFFFFF;
-    color: #FFFFFF; transform: translateX(3px); }
+    width: 100% !important; min-width: 100% !important; height: 60px !important; min-height: 60px !important;
+    max-height: 60px !important; box-sizing: border-box; border-radius: 14px; border: none;
+    background: transparent; color: #C8D3E8; justify-content: flex-start; padding-left: 1.1rem;
+    transition: all 0.15s ease; }
+[data-testid="stSidebar"] .stButton > button p { color: inherit; font-size: 1.05rem; font-weight: 600; margin: 0; }
+[data-testid="stSidebar"] .stButton > button:hover { background: rgba(255, 255, 255, 0.09); color: #FFFFFF; }
 [data-testid="stSidebar"] .stButton > button[kind="primary"],
 [data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
-    background: #FFFFFF; color: #223D73; border-color: #FFFFFF; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); }
+    background: #FFFFFF; color: #111D31; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 [data-testid="stSidebar"] .stButton > button[kind="primary"] p,
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] p { color: #223D73; }
+[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] p { color: #111D31; font-weight: 800; }
 
-/* ---------- main ---------- */
-[data-testid="stPlotlyChart"] { background: #FFFFFF; border-radius: 16px; overflow: hidden; padding: 4px;
-    box-shadow: 0 4px 14px rgba(34, 61, 115, 0.13); }
-.banner { padding: 1.4rem 1.9rem; border-radius: 20px; margin-bottom: 1.2rem; color: #FFFFFF;
-          box-shadow: 0 6px 18px rgba(34, 61, 115, 0.22); }
-.banner h1 { margin: 0; padding: 0; font-size: 2.1rem; color: #FFFFFF; }
-.banner p { margin: 0.35rem 0 0 0; color: #EAF0FF; font-size: 1.05rem; }
-.qbar { color: #FFFFFF; font-weight: 700; font-size: 1rem; padding: 0.55rem 1rem; border-radius: 14px;
+/* ---------- hide the old page while the new one loads ---------- */
+[data-stale="true"] { opacity: 0 !important; transition: none !important; }
+[data-testid="stMain"] [data-stale="true"] { display: none !important; }
+
+/* ---------- cards ---------- */
+[data-testid="stPlotlyChart"] { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 18px;
+    overflow: hidden; padding: 4px; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
+[data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 16px;
+    padding: 12px 16px; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
+.banner { margin-bottom: 1.3rem; background: #111D31; border-radius: 18px; padding: 1.3rem 1.6rem; }
+.banner h1 { margin: 0; padding: 0; font-size: 2.1rem; color: #FFFFFF; font-weight: 800; }
+.banner p { margin: 0.25rem 0 0 0; color: #BFD0EE; font-size: 1.05rem; }
+.banner .accent { width: 64px; height: 5px; border-radius: 4px; margin-top: 0.7rem; background: #4F72B0; }
+.qbar { color: #16233B; font-weight: 800; font-size: 1rem; padding: 0.55rem 1rem; border-radius: 12px;
         margin-bottom: 0.5rem; min-height: 3.1em; display: flex; align-items: center;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); }
-.note { background: #FFFFFF; border-radius: 12px; padding: 0.55rem 0.9rem; margin: 0.45rem 0 0.2rem 0;
-        font-size: 0.95rem; color: #2A3B5E; border-left: 5px solid #F2A93B;
-        box-shadow: 0 2px 8px rgba(34, 61, 115, 0.08); }
-.kpi { background: #FFFFFF; border-radius: 18px; padding: 1.1rem 1.4rem; border-left: 8px solid var(--c);
-       box-shadow: 0 4px 14px rgba(34, 61, 115, 0.13); min-height: 140px; }
-.kpi .lab { font-size: 0.85rem; color: #5B6B8C; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; }
-.kpi .val { font-size: 2.5rem; font-weight: 800; color: #1B2A49; line-height: 1.15; margin-top: 0.15rem; }
-.kpi .sub { font-size: 0.95rem; color: #5B6B8C; margin-top: 0.1rem; }
-.card-w { background: #FFFFFF; border-radius: 18px; padding: 1rem 1.3rem; margin-bottom: 0.8rem;
-          box-shadow: 0 4px 14px rgba(34, 61, 115, 0.13); }
+        background: #F3F6FB; border-left: 6px solid var(--c); }
+.note { background: #F7F9FC; border-radius: 12px; padding: 0.55rem 0.9rem; margin: 0.45rem 0 0.2rem 0;
+        font-size: 0.95rem; color: #2A3B5E; border-left: 5px solid #8FAAD6; }
+.card-w { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 18px; padding: 1rem 1.3rem;
+          margin-bottom: 0.8rem; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
 .risk { padding: 1.1rem 1.4rem; border-radius: 18px; color: #FFFFFF; margin-top: 0.6rem;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
 .risk h2 { margin: 0; color: #FFFFFF; font-size: 1.7rem; }
 .risk p { margin: 0.4rem 0 0 0; color: #FFFFFF; font-size: 1.02rem; }
-.sec-title { font-weight: 800; color: #223D73; font-size: 1.15rem; margin: 0 0 0.4rem 0; }
+.sec-title { font-weight: 800; color: #16233B; font-size: 1.15rem; margin: 0 0 0.4rem 0; }
 [data-testid="stForm"] { border: none; padding: 0; background: transparent; }
 [data-testid="stFormSubmitButton"] button { width: 100%; height: 60px; border: none; border-radius: 16px;
-    background: linear-gradient(90deg, #2E4E8A, #3A9BDC); box-shadow: 0 6px 16px rgba(34, 61, 115, 0.35); }
+    background: #16233B; box-shadow: 0 6px 16px rgba(22, 35, 59, 0.35); }
 [data-testid="stFormSubmitButton"] button p { color: #FFFFFF; font-size: 1.25rem; font-weight: 800; }
-[data-testid="stFormSubmitButton"] button:hover { filter: brightness(1.1); }
+[data-testid="stFormSubmitButton"] button:hover { background: #24375C; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -127,18 +125,17 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ----------------------------------------------------------------------
 # Small helpers
 # ----------------------------------------------------------------------
-def banner(title, subtitle, c2):
+def banner(title, subtitle, accent):
     st.markdown(
-        f"<div class='banner' style='background: linear-gradient(120deg, {NAVY}, {c2});'>"
-        f"<h1>{title}</h1><p>{subtitle}</p></div>",
+        f"<div class='banner' style='--c: {accent};'><h1>{title}</h1><p>{subtitle}</p>"
+        f"<div class='accent'></div></div>",
         unsafe_allow_html=True,
     )
 
 
 def title_bar(text, idx):
-    c1, c2 = PALETTE[idx % len(PALETTE)]
-    st.markdown(f"<div class='qbar' style='background: linear-gradient(90deg, {c1}, {c2});'>{text}</div>",
-                unsafe_allow_html=True)
+    c1, _ = PALETTE[idx % len(PALETTE)]
+    st.markdown(f"<div class='qbar' style='--c: {c1};'>{text}</div>", unsafe_allow_html=True)
 
 
 def style(fig, height):
@@ -151,8 +148,8 @@ def style(fig, height):
 
 
 def fit(fig, height):
-    """Only sets the height: colours, titles and legends stay exactly as in the notebook."""
-    fig.update_layout(height=height)
+    """Only sets the height and a white plot background: data colours and titles stay as they are."""
+    fig.update_layout(height=height, template="plotly_white")
     return fig
 
 
@@ -237,7 +234,7 @@ def with_status(df):
 # Page 1 - EDA  (same charts, colours and settings as the notebook)
 # ----------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
-def build_eda(df):
+def build_eda(df, theme_key):
     colors = COLORS
     n = len(df)
 
@@ -269,7 +266,8 @@ def build_eda(df):
     gender = df['Gender'].map({'M': 'Male', 'F': 'Female'}).value_counts().reset_index()
     gender.columns = ['Gender', 'Customers']
     f_gender = px.pie(
-        gender, names='Gender', values='Customers', title='Percentage of each gender'
+        gender, names='Gender', values='Customers', title='Percentage of each gender',
+        color='Gender', color_discrete_map={'Male': NAVY, 'Female': CORAL}
     ).update_traces(textinfo='percent+label')
     g = gender.set_index('Gender')['Customers'] / n * 100
 
@@ -277,32 +275,39 @@ def build_eda(df):
     marital = df['Marital_Status'].value_counts().reset_index()
     marital.columns = ['Marital Status', 'Customers']
     f_marital = px.bar(
-        marital, x='Marital Status', y='Customers', text_auto=True, title='Customers by marital status')
+        marital, x='Marital Status', y='Customers', text_auto=True, title='Customers by marital status'
+    ).update_traces(marker_color=TEAL)
 
     # ----- 7. age -----
-    f_age = px.histogram(df, x='Customer_Age', nbins=10, title='Customer age (histogram)')
+    f_age = px.histogram(df, x='Customer_Age', nbins=10, title='Customer age (histogram)').update_traces(
+        marker_color=TEAL)
 
     # ----- 8. months on book -----
-    f_mob = px.histogram(df, x='Months_on_book', nbins=10, title='Months on book (histogram)')
+    f_mob = px.histogram(df, x='Months_on_book', nbins=10, title='Months on book (histogram)').update_traces(
+        marker_color=VIOLET)
 
     # ----- 9. income category -----
     inc = df['Income_Category'].value_counts().reset_index()
     inc.columns = ['Income Category', 'Customers']
     f_income = px.bar(
         inc, x='Income Category', y='Customers', text_auto=True,
-        category_orders={'Income Category': INCOME_ORDER}, title='Customers by income category')
+        category_orders={'Income Category': INCOME_ORDER}, title='Customers by income category'
+    ).update_traces(marker_color=NAVY)
 
     # ----- 10. card category -----
     card = df['Card_Category'].value_counts().reset_index()
     card.columns = ['Card Category', 'Customers']
     f_card = px.bar(
-        card, x='Card Category', y='Customers', text_auto=True, title='Customers by card category')
+        card, x='Card Category', y='Customers', text_auto=True, title='Customers by card category'
+    ).update_traces(marker_color=CORAL)
 
     # ----- 11. credit limit -----
-    f_limit = px.histogram(df, x='Credit_Limit', nbins=30, title='Customers by credit limit')
+    f_limit = px.histogram(df, x='Credit_Limit', nbins=30, title='Customers by credit limit').update_traces(
+        marker_color=GOLD)
 
     # ----- 12. number of transactions -----
-    f_trans = px.histogram(df, x='Total_Trans_Ct', nbins=30, title='Customers by number of transactions')
+    f_trans = px.histogram(df, x='Total_Trans_Ct', nbins=30, title='Customers by number of transactions'
+                           ).update_traces(marker_color=TEAL)
 
     q = df['Customer_Age'].quantile([0.25, 0.75])
     rows = [
@@ -331,7 +336,7 @@ def build_eda(df):
 
 def page_eda(df):
     banner("Exploratory Data Analysis", "Who are the bank's credit card customers?", TEAL)
-    kpis, rows = build_eda(df)
+    kpis, rows = build_eda(df, THEME_KEY)
     c = st.columns(4)
     for i, (col, fig) in enumerate(zip(c, kpis)):
         with col:
@@ -345,7 +350,7 @@ def page_eda(df):
 # Page 2 - What drives attrition  (same charts, colours and settings as the notebook)
 # ----------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
-def build_drivers(df):
+def build_drivers(df, theme_key):
     colors = COLORS
     d = df.assign(Status=df['Attrition_Flag'].map({0: 'Existing', 1: 'Attrited'}))
     m = d.groupby('Status')
@@ -487,7 +492,7 @@ def build_drivers(df):
 
 def page_drivers(df):
     banner("Factors Associated with Attrition", "Existing (green) vs attrited (red) customers - what is different?", CORAL)
-    render_rows("drv", build_drivers(df))
+    render_rows("drv", build_drivers(df, THEME_KEY))
 
 
 # ----------------------------------------------------------------------
@@ -553,6 +558,7 @@ FEATURE_IMPORTANCE = {
     "Marital_Status_Married": 0.016367, "Credit_Limit": 0.013208, "Income_Category_$60K - $80K": 0.012656,
 }
 CV_FOLDS = [0.91255962, 0.90251572, 0.91419657, 0.90880503]
+METRIC_COLORS = [NAVY, SKY, CORAL]
 METRIC_NAMES = ["Accuracy", "Precision", "Recall", "F1"]
 
 
@@ -581,82 +587,48 @@ def page_lab(df):
         fig = px.bar(tbl.reset_index(), x="F1", y="index", orientation="h", text_auto=".2f",
                      color="F1", color_continuous_scale=[[0, "#C9D6F2"], [1, NAVY]])
         fig.update_layout(coloraxis_showscale=False, yaxis_title="", xaxis_range=[0, 1])
-        c = st.columns([3, 2])
-        with c[0]:
-            title_bar("F1-score of the churn class for each model", 0)
-            st.plotly_chart(style(fig, 440), theme=None, key="lab_models", config={"displayModeBar": False})
-        with c[1]:
-            title_bar("Full test-set results", 1)
-            st.dataframe(tbl.sort_values("F1", ascending=False).round(2), height=330)
+        title_bar("F1-score of the churn class for each model", 0)
+        st.plotly_chart(style(fig, 440), theme=None, key="lab_models", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 Tree-based boosting models win clearly: XGBoost has the best F1 "
                     "(0.90) and recall (0.86). KNN and Logistic Regression miss most churners.</div>",
                     unsafe_allow_html=True)
 
     with t[1]:
-        c = st.columns([3, 2])
-        with c[0]:
-            title_bar("XGBoost with different oversampling methods (train set only)", 2)
-            st.plotly_chart(style(grouped_metrics(SAMPLERS, [VIOLET, TEAL, GOLD]), 440), theme=None,
-                            key="lab_samplers", config={"displayModeBar": False})
-        with c[1]:
-            title_bar("Results", 3)
-            st.dataframe(metric_table(SAMPLERS).round(2), height=200)
+        title_bar("XGBoost with different oversampling methods (train set only)", 2)
+        st.plotly_chart(style(grouped_metrics(SAMPLERS, METRIC_COLORS), 440), theme=None,
+                        key="lab_samplers", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 Oversampling raises recall (more churners caught). "
                     "RandomOverSampler gives the best recall (0.90) with the same F1 as SMOTE.</div>",
                     unsafe_allow_html=True)
 
     with t[2]:
-        c = st.columns(2)
-        with c[0]:
-            title_bar("Search space (5-fold CV, scoring = F1)", 4)
-            st.dataframe(pd.DataFrame({
-                "Parameter": ["n_estimators", "max_depth", "learning_rate"],
-                "Values tried": ["100, 200, 300", "3, 5, 7", "0.05, 0.1, 0.2"],
-            }).set_index("Parameter"))
-            st.code("params = {\n    'n_estimators': [100, 200, 300],\n    'max_depth': [3, 5, 7],\n"
-                    "    'learning_rate': [0.05, 0.1, 0.2]\n}\n\ngrid_search = GridSearchCV(\n"
-                    "    XGBClassifier(), params, cv=5, scoring='f1', n_jobs=-1\n)\n"
-                    "grid_search.fit(x_train, y_train)", language="python")
-        with c[1]:
-            title_bar("Best parameters", 5)
-            m = st.columns(3)
-            m[0].metric("learning_rate", "0.2")
-            m[1].metric("max_depth", "3")
-            m[2].metric("n_estimators", "200")
-            st.metric("Best cross-validated F1", "0.9172")
-            st.markdown("<div class='note'>💡 27 combinations x 5 folds = 135 fits. The improvement over the "
-                        "default model is small - the default XGBoost was already strong.</div>",
-                        unsafe_allow_html=True)
+        title_bar("Best parameters", 5)
+        m = st.columns(3)
+        m[0].metric("learning_rate", "0.2")
+        m[1].metric("max_depth", "3")
+        m[2].metric("n_estimators", "200")
+        st.metric("Best cross-validated F1", "0.9172")
+        st.markdown("<div class='note'>💡 27 combinations x 5 folds = 135 fits. The improvement over the "
+                    "default model is small - the default XGBoost was already strong.</div>",
+                    unsafe_allow_html=True)
 
     with t[3]:
-        c = st.columns([3, 2])
-        with c[0]:
-            title_bar("Default vs tuned XGBoost, with and without oversampling", 0)
-            st.plotly_chart(style(grouped_metrics(TUNED, [NAVY, TEAL, GOLD]), 440), theme=None,
-                            key="lab_tuned", config={"displayModeBar": False})
-        with c[1]:
-            title_bar("Results", 1)
-            st.dataframe(metric_table(TUNED).round(2), height=170)
+        title_bar("Default vs tuned XGBoost, with and without oversampling", 0)
+        st.plotly_chart(style(grouped_metrics(TUNED, METRIC_COLORS), 440), theme=None,
+                        key="lab_tuned", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 Tuned XGBoost alone has the highest precision (0.96). With "
                     "RandomOverSampler it catches more churners (recall 0.92 vs 0.88) at the cost of some "
                     "precision. For a retention team, missing a churner is costlier, so the second one was "
                     "chosen.</div>", unsafe_allow_html=True)
 
     with t[4]:
-        c = st.columns([3, 2])
-        with c[0]:
-            title_bar("Stratified 4-fold cross-validation (F1 per fold)", 2)
-            fig = px.bar(x=[f"Fold {i}" for i in range(1, 5)], y=CV_FOLDS, text_auto=".3f",
-                         color_discrete_sequence=[VIOLET])
-            fig.add_hline(y=float(np.mean(CV_FOLDS)), line_dash="dash", line_color=RED,
-                          annotation_text=f"mean {np.mean(CV_FOLDS):.4f}")
-            fig.update_layout(yaxis_range=[0.8, 0.95], xaxis_title="", yaxis_title="F1")
-            st.plotly_chart(style(fig, 420), theme=None, key="lab_cv", config={"displayModeBar": False})
-        with c[1]:
-            title_bar("cross_val_predict on the training set (5-fold)", 3)
-            st.dataframe(pd.DataFrame({
-                "Precision": [0.98, 0.93], "Recall": [0.99, 0.89], "F1": [0.98, 0.91], "Support": [6799, 1302],
-            }, index=["Existing", "Attrited"]))
+        title_bar("Stratified 4-fold cross-validation (F1 per fold)", 2)
+        fig = px.bar(x=[f"Fold {i}" for i in range(1, 5)], y=CV_FOLDS, text_auto=".3f",
+                     color_discrete_sequence=[VIOLET])
+        fig.add_hline(y=float(np.mean(CV_FOLDS)), line_dash="dash", line_color=NAVY,
+                      annotation_text=f"mean {np.mean(CV_FOLDS):.4f}")
+        fig.update_layout(yaxis_range=[0.8, 0.95], xaxis_title="", yaxis_title="F1")
+        st.plotly_chart(style(fig, 420), theme=None, key="lab_cv", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 The fold scores are close to each other (0.90 - 0.91) and to the "
                     "test score, so the result is stable and not a lucky split.</div>",
                     unsafe_allow_html=True)
@@ -669,10 +641,6 @@ def page_lab(df):
         m[1].metric("Recall", "0.92")
         m[2].metric("F1", "0.91")
         m[3].metric("Accuracy", "0.97")
-        st.code("ros = RandomOverSampler(random_state=42)\nx_r, y_r = ros.fit_resample(x_train, y_train)\n\n"
-                "model_ros = XGBClassifier(learning_rate=0.2, max_depth=3, n_estimators=200)\n"
-                "model_ros.fit(x_r, y_r)\n\ny_pred = model_ros.predict(x_test)\n"
-                "print(classification_report(y_test, y_pred))", language="python")
         bundle = train_model(df)
         c = st.columns(2)
         with c[0]:
@@ -698,7 +666,8 @@ def page_lab(df):
         title_bar("Top 15 features by importance (tuned XGBoost, from the notebook)", 0)
         imp = pd.DataFrame({"Feature": FEATURE_IMPORTANCE.keys(), "Importance": FEATURE_IMPORTANCE.values()})
         imp = imp.sort_values("Importance")
-        fig = px.bar(imp, x="Importance", y="Feature", orientation="h", text_auto=".3f")
+        fig = px.bar(imp, x="Importance", y="Feature", orientation="h", text_auto=".3f",
+                     color_discrete_sequence=[TEAL])
         st.plotly_chart(style(fig, 560), theme=None, key="lab_imp", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 The model relies mostly on <b>number of transactions</b>, "
                     "<b>revolving balance</b> and <b>products held</b> - the same factors that showed the "
@@ -797,7 +766,7 @@ def page_radar(df):
         level, color, advice = "Low risk", GREEN, ("This customer is likely to stay. Keep the relationship "
                                                     "healthy with regular offers; no urgent action.")
     elif p < 0.60:
-        level, color, advice = "Medium risk", GOLD, ("Keep an eye on this customer. A check-in call or a "
+        level, color, advice = "Medium risk", TEAL, ("Keep an eye on this customer. A check-in call or a "
                                                       "personalised offer (e.g. cashback) can help.")
     else:
         level, color, advice = "High risk", RED, ("High chance of leaving. Contact the customer soon, ask "
@@ -812,8 +781,8 @@ def page_radar(df):
             number={"suffix": "%", "font": {"size": 54, "color": "#1B2A49"}},
             title={"text": "Chance of leaving the bank", "font": {"size": 18}},
             gauge={"axis": {"range": [0, 100]}, "bar": {"color": NAVY, "thickness": 0.28},
-                   "steps": [{"range": [0, 30], "color": "#BFE8CF"}, {"range": [30, 60], "color": "#FBE3B0"},
-                             {"range": [60, 100], "color": "#F5B9BB"}]},
+                   "steps": [{"range": [0, 30], "color": "#CDE7D6"}, {"range": [30, 60], "color": "#D6E2F5"},
+                             {"range": [60, 100], "color": "#F2C4C6"}]},
         ))
         fig.update_layout(height=320, margin=dict(l=25, r=25, t=70, b=10), template="plotly_white")
         st.plotly_chart(fig, theme=None, key="radar_gauge", config={"displayModeBar": False})
