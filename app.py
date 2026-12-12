@@ -675,7 +675,7 @@ def page_lab(df):
                 "who left, correctly detected</p></div>", unsafe_allow_html=True)
 
     with t[6]:
-        title_bar("Top 15 features by importance (tuned XGBoost, from the notebook)", 0)
+        title_bar("Top 15 features by importance", 0)
         imp = pd.DataFrame({"Feature": FEATURE_IMPORTANCE.keys(), "Importance": FEATURE_IMPORTANCE.values()})
         imp = imp.sort_values("Importance")
         fig = px.bar(imp, x="Importance", y="Feature", orientation="h", text_auto=".3f",
