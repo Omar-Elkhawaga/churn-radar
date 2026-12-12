@@ -96,8 +96,14 @@ CSS = """
     overflow: hidden; padding: 4px; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
 [data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 16px;
     padding: 12px 16px; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
-.banner { margin-bottom: 1.3rem; background: #111D31; border-radius: 18px; padding: 1.3rem 1.6rem; }
-.banner h1 { margin: 0; padding: 0; font-size: 2.1rem; color: #FFFFFF; font-weight: 800; }
+.banner { background: #111D31; border-radius: 18px; padding: 1rem 1.6rem 0.9rem 1.6rem; }
+div[data-testid="stElementContainer"]:has(.banner.pin), .element-container:has(.banner.pin) {
+    position: sticky; top: 0; z-index: 900; background: #FFFFFF; padding: 0.4rem 0 0.8rem 0; }
+div[data-testid="stElementContainer"]:has(.banner:not(.pin)), .element-container:has(.banner:not(.pin)) {
+    padding-bottom: 1rem; }
+.prog { height: 5px; background: #24365A; border-radius: 4px; margin-top: 0.8rem; overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; background: #6F8FC6; border-radius: 4px; }
+.banner h1 { margin: 0; padding: 0; font-size: 1.8rem; color: #FFFFFF; font-weight: 800; }
 .banner p { margin: 0.25rem 0 0 0; color: #BFD0EE; font-size: 1.05rem; }
 .banner .accent { width: 64px; height: 5px; border-radius: 4px; margin-top: 0.7rem; background: #4F72B0; }
 .qbar { color: #16233B; font-weight: 800; font-size: 1rem; padding: 0.55rem 1rem; border-radius: 12px;
@@ -126,10 +132,11 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ----------------------------------------------------------------------
 # Small helpers
 # ----------------------------------------------------------------------
-def banner(title, subtitle, accent):
+def banner(title, subtitle, accent, pin=False):
+    bar = "<div class='prog'><div class='prog-fill'></div></div>" if pin else ""
     st.markdown(
-        f"<div class='banner' style='--c: {accent};'><h1>{title}</h1><p>{subtitle}</p>"
-        f"<div class='accent'></div></div>",
+        f"<div class='banner{' pin' if pin else ''}' style='--c: {accent};'><h1>{title}</h1><p>{subtitle}</p>"
+        f"{bar}</div>",
         unsafe_allow_html=True,
     )
 
@@ -176,6 +183,27 @@ def render_rows(page, rows):
                     st.markdown(f"<div class='note'>💡 {note}</div>", unsafe_allow_html=True)
             n += 1
         st.markdown("<div style='height: 14px'></div>", unsafe_allow_html=True)
+
+
+def progress_js():
+    """Fills the thin bar under the pinned title (EDA and Factors pages) while scrolling."""
+    try:
+        components.html(
+            """<script>
+            const w = window.parent, d = w.document;
+            if (w.__progTimer) w.clearInterval(w.__progTimer);
+            w.__progTimer = w.setInterval(() => {
+              const sc = d.querySelector('[data-testid="stMain"]') || d.querySelector('section.main');
+              const bar = d.querySelector('.prog-fill');
+              if (!sc || !bar) return;
+              const max = sc.scrollHeight - sc.clientHeight;
+              bar.style.width = (max > 0 ? Math.min(100, sc.scrollTop / max * 100) : 0) + '%';
+            }, 80);
+            </script>""",
+            height=0,
+        )
+    except Exception:
+        pass
 
 
 def scroll_top():
@@ -336,7 +364,7 @@ def build_eda(df, theme_key):
 
 
 def page_eda(df):
-    banner("Exploratory Data Analysis", "Who are the bank's credit card customers?", TEAL)
+    banner("Exploratory Data Analysis", "Who are the bank's credit card customers?", TEAL, pin=True)
     kpis, rows = build_eda(df, THEME_KEY)
     c = st.columns(4)
     for i, (col, fig) in enumerate(zip(c, kpis)):
@@ -492,7 +520,7 @@ def build_drivers(df, theme_key):
 
 
 def page_drivers(df):
-    banner("Factors Associated with Attrition", "Existing (green) vs attrited (red) customers - what is different?", CORAL)
+    banner("Factors Associated with Attrition", "Existing (green) vs attrited (red) customers - what is different?", CORAL, pin=True)
     render_rows("drv", build_drivers(df, THEME_KEY))
 
 
@@ -579,7 +607,7 @@ def grouped_metrics(data, colors):
 
 
 def page_lab(df):
-    banner("Model Lab", "How the models were compared, tuned and validated (churn class = Attrited)", VIOLET)
+    banner("Model Lab", "How the models were compared, tuned and validated", VIOLET)
     t = st.tabs(["1 · All models", "2 · Oversampling", "3 · Grid Search", "4 · Tuned model",
                  "5 · Cross-validation", "6 · Best model", "7 · Feature importance"])
 
@@ -848,6 +876,7 @@ def main():
 
     if st.session_state.pop("need_scroll", False):
         scroll_top()
+    progress_js()
 
 
 main()
