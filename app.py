@@ -156,8 +156,8 @@ def style(fig, height):
 
 
 def fit(fig, height):
-    """Only sets the height and a white plot background: data colours and titles stay as they are."""
-    fig.update_layout(height=height, template="plotly_white")
+    """Sets the height, a white plot background and removes the in-chart title (the title bar above it is enough)."""
+    fig.update_layout(height=height, template="plotly_white", title_text="", margin=dict(t=30))
     return fig
 
 
