@@ -105,6 +105,7 @@ CSS = """
         background: #F3F6FB; border-left: 6px solid var(--c); }
 .note { background: #F7F9FC; border-radius: 12px; padding: 0.55rem 0.9rem; margin: 0.45rem 0 0.2rem 0;
         font-size: 0.95rem; color: #2A3B5E; border-left: 5px solid #8FAAD6; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; }
 .card-w { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 18px; padding: 1rem 1.3rem;
           margin-bottom: 0.8rem; box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); }
 .risk { padding: 1.1rem 1.4rem; border-radius: 18px; color: #FFFFFF; margin-top: 0.6rem;
@@ -255,10 +256,10 @@ def build_eda(df, theme_key):
             mode='number', value=attr_pct, title={'text': 'Attrition rate'},
             number={'suffix': '%', 'valueformat': '.1f', 'font': {'color': 'red'}})),
         go.Figure(go.Indicator(
-            mode='number', value=top_card_pct, title={'text': 'Most common card category: ' + top_card},
+            mode='number', value=top_card_pct, title={'text': 'Most common card category:<br>' + top_card, 'font': {'size': 15}},
             number={'suffix': '%', 'valueformat': '.1f'})),
         go.Figure(go.Indicator(
-            mode='number', value=top_income_pct, title={'text': 'Most common income category: ' + top_income},
+            mode='number', value=top_income_pct, title={'text': 'Most common income category:<br>' + top_income, 'font': {'size': 15}},
             number={'suffix': '%', 'valueformat': '.1f'})),
     ]
 
@@ -644,7 +645,7 @@ def page_lab(df):
         bundle = train_model(df)
         c = st.columns(2)
         with c[0]:
-            title_bar("Confusion matrix on the test set (computed live)", 4)
+            title_bar("Confusion matrix on the test set", 4)
             cm = bundle["cm"]
             fig = px.imshow(cm, text_auto=True, x=["Existing", "Attrited"], y=["Existing", "Attrited"],
                             labels=dict(x="Predicted", y="Actual"),
@@ -659,8 +660,19 @@ def page_lab(df):
                 "model catches about 92.</p><p><b>Precision 0.91</b>: out of every 100 customers the model "
                 "flags as leaving, about 91 really leave.</p><p><b>Accuracy 0.97</b>: overall, the model is "
                 "right on about 97 of 100 customers.</p></div>", unsafe_allow_html=True)
-        st.caption("The confusion matrix is computed in the app with the same split (random_state=42), so it "
-                   "can differ slightly from the notebook.")
+            title_bar("What does it explain?", 6)
+            tn, fp, fn, tp = int(cm[0][0]), int(cm[0][1]), int(cm[1][0]), int(cm[1][1])
+            st.markdown(
+                "<div class='card-w'><p>It compares what the model predicted with what really happened, so you "
+                "see not only how often it is right, but which kind of mistakes it makes.</p>"
+                f"<p><span class='dot' style='background:#2E8B57'></span><b>True Negative: {tn}</b> - customers "
+                "who stayed, correctly called staying</p>"
+                f"<p><span class='dot' style='background:#E8782A'></span><b>False Positive: {fp}</b> - customers "
+                "who stayed, wrongly flagged as leaving (false alarm)</p>"
+                f"<p><span class='dot' style='background:#C8203C'></span><b>False Negative: {fn}</b> - customers "
+                "who left and the model missed, the most costly error</p>"
+                f"<p><span class='dot' style='background:#2E8B57'></span><b>True Positive: {tp}</b> - customers "
+                "who left, correctly detected</p></div>", unsafe_allow_html=True)
 
     with t[6]:
         title_bar("Top 15 features by importance (tuned XGBoost, from the notebook)", 0)
