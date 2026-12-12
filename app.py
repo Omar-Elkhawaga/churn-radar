@@ -103,10 +103,16 @@ div[data-testid="stElementContainer"]:has(.banner:not(.pin)), .element-container
 .deco { position: absolute; right: 28px; top: 0; bottom: 0; display: flex; align-items: center; gap: 26px; }
 .deco img { height: 100px; max-width: 100%; position: relative; }
 .banner h1, .banner p { max-width: 52%; }
+.banner h1 { line-height: 1.25; }
+.banner p { margin-top: 0.35rem !important; }
 @media (max-width: 1100px) { .deco { display: none; } .banner h1, .banner p { max-width: 100%; } }
-.banner.pin { min-height: 132px; padding-bottom: 1.9rem; }
-.banner.pin .deco { top: 6px; bottom: 30px; }
-.banner.pin .deco img { height: 92px; }
+.banner { display: flex; flex-direction: column; justify-content: center; }
+.banner { padding: 1.5rem 1.6rem 0.95rem 1.6rem; }
+.banner.pin { min-height: 136px; padding: 1.5rem 1.6rem 2.45rem 1.6rem; }
+.banner.pin h1 { font-size: 2.3rem; line-height: 1.2; }
+.banner.pin p { font-size: 1.2rem; margin-top: 0.7rem !important; }
+.banner.pin .deco { top: 4px; bottom: 24px; }
+.banner.pin .deco img { height: 88px; }
 .banner.pin .prog { position: absolute; left: 1.6rem; right: 1.6rem; bottom: 12px; margin-top: 0; }
 .prog { height: 5px; background: #24365A; border-radius: 4px; margin-top: 0.8rem; overflow: hidden; }
 .prog-fill { height: 100%; width: 0%; background: #6F8FC6; border-radius: 4px; }
