@@ -702,11 +702,11 @@ MODELS = {
     "CatBoost": (0.97, 0.96, 0.87, 0.91),
     "LightGBM": (0.97, 0.95, 0.87, 0.91),
 }
-SAMPLERS_XGB = {
+SAMPLERS_LGBM = {
     "SMOTE": (0.97, 0.92, 0.88, 0.90),
-    "ADASYN": (0.97, 0.93, 0.88, 0.90),
-    "RandomOverSampler": (0.97, 0.92, 0.90, 0.91),
-    "Class Weight": (0.97, 0.92, 0.89, 0.90),
+    "ADASYN": (0.97, 0.92, 0.88, 0.90),
+    "RandomOverSampler": (0.97, 0.90, 0.90, 0.90),
+    "Class Weight": (0.96, 0.88, 0.90, 0.89),
 }
 SAMPLERS_CB = {
     "SMOTE": (0.97, 0.95, 0.87, 0.91),
@@ -715,11 +715,10 @@ SAMPLERS_CB = {
     "Class Weight": (0.97, 0.90, 0.92, 0.91),
 }
 TUNED = {
-    "XGB tuned + RandomOverSampler": (0.97, 0.91, 0.92, 0.91),
-    "XGB tuned + Class Weight": (0.97, 0.92, 0.90, 0.91),
+    "LightGBM tuned + Class Weight": (0.97, 0.89, 0.90, 0.90),
     "CatBoost tuned + Class Weight": (0.97, 0.93, 0.91, 0.92),
 }
-CV_BEST = {"XGB + Class Weight": 0.9150, "CatBoost + Class Weight": 0.9232}
+CV_BEST = {"LightGBM + Class Weight": 0.9222, "CatBoost + Class Weight": 0.9232}
 # top 15 importances of the final CatBoost model (feature names without the transformer prefix)
 FEATURE_IMPORTANCE = {
     "Total_Trans_Amt": 0.289842, "Total_Trans_Ct": 0.244707, "Total_Amt_Chng_Q4_Q1": 0.076038,
@@ -766,9 +765,9 @@ def page_lab(df):
                     unsafe_allow_html=True)
 
     with t[1]:
-        title_bar("XGBoost: oversampling methods vs class weight (train set only)", 2)
-        st.plotly_chart(style(grouped_metrics(SAMPLERS_XGB, METRIC_COLORS), 420), theme=None,
-                        key="lab_samplers_xgb", config={"displayModeBar": False})
+        title_bar("LightGBM: oversampling methods vs class weight (train set only)", 2)
+        st.plotly_chart(style(grouped_metrics(SAMPLERS_LGBM, METRIC_COLORS), 420), theme=None,
+                        key="lab_samplers_lgbm", config={"displayModeBar": False})
         st.markdown('<div style="height: 14px"></div>', unsafe_allow_html=True)
         title_bar("CatBoost: oversampling methods vs class weight (train set only)", 3)
         st.plotly_chart(style(grouped_metrics(SAMPLERS_CB, METRIC_COLORS), 420), theme=None,
@@ -781,20 +780,22 @@ def page_lab(df):
         for name, params, cv, res, key in [
             ("CatBoost + Class Weight", [("iterations", "700"), ("depth", "4"), ("learning_rate", "0.2")],
              "0.9232", (0.97, 0.93, 0.91, 0.92), "lab_gs_cb"),
-            ("XGBoost + Class Weight", [("n_estimators", "200"), ("max_depth", "5"), ("learning_rate", "0.2")],
-             "0.9150", (0.97, 0.92, 0.90, 0.91), "lab_gs_xgb"),
+            ("LightGBM + Class Weight", [("n_estimators", "200"), ("max_depth", "7"), ("learning_rate", "0.1"),
+                                         ("num_leaves", "31")],
+             "0.9222", (0.97, 0.89, 0.90, 0.90), "lab_gs_lgbm"),
         ]:
             st.markdown(f"<div class='sec-title'>{name}</div>", unsafe_allow_html=True)
-            m = st.columns(4)
+            m = st.columns(len(params) + 1)
             for col, (k, v) in zip(m, params):
                 col.metric(k, v)
-            m[3].metric("Best CV F1", cv)
+            m[-1].metric("Best CV F1", cv)
             r = st.columns(4)
             for col, (k, v) in zip(r, zip(METRIC_NAMES, res)):
                 col.metric(f"Test {k}", f"{v:.2f}")
             fig = grouped_metrics({name: res}, METRIC_COLORS)
             st.plotly_chart(style(fig, 340), theme=None, key=key, config={"displayModeBar": False})
-        st.markdown("<div class='note'>💡 27 combinations x 5 folds = 135 fits for each model. The test results "
+        st.markdown("<div class='note'>💡 CatBoost: 27 combinations x 5 folds = 135 fits. LightGBM: 81 combinations x 5 "
+                    "folds = 405 fits. The test results "
                     "are for the model refitted with the best parameters. CatBoost has the higher CV F1 and the "
                     "better test precision and F1, so it was chosen as the best model.</div>",
                     unsafe_allow_html=True)
@@ -860,21 +861,6 @@ def med(df, col, step=1):
     return int(round(df[col].median() / step) * step)
 
 
-def typical_defaults(df):
-    """Median / most common customer - the baseline the risk drivers are compared with."""
-    return {
-        "in_age": med(df, "Customer_Age"), "in_gender": "M", "in_dep": med(df, "Dependent_count"),
-        "in_edu": df["Education_Level"].mode().iloc[0], "in_mar": df["Marital_Status"].mode().iloc[0],
-        "in_inc": df["Income_Category"].mode().iloc[0], "in_card": df["Card_Category"].mode().iloc[0],
-        "in_mob": med(df, "Months_on_book"), "in_prod": med(df, "Total_Relationship_Count"),
-        "in_inact": med(df, "Months_Inactive_12_mon"), "in_cont": med(df, "Contacts_Count_12_mon"),
-        "in_limit": med(df, "Credit_Limit", 100), "in_rev": med(df, "Total_Revolving_Bal", 10),
-        "in_amt": med(df, "Total_Trans_Amt", 50), "in_ct": med(df, "Total_Trans_Ct"),
-        "in_amtchg": round(float(df["Total_Amt_Chng_Q4_Q1"].median()), 2),
-        "in_ctchg": round(float(df["Total_Ct_Chng_Q4_Q1"].median()), 2),
-    }
-
-
 def defaults(df):
     """A real customer from the data who left the bank (the attrited customer closest to the typical attrited one)."""
     att = df[df["Attrition_Flag"] == 1]
@@ -910,38 +896,6 @@ def make_row(v):
         "Total_Trans_Amt": v["in_amt"], "Total_Trans_Ct": v["in_ct"],
         "Total_Ct_Chng_Q4_Q1": v["in_ctchg"], "Avg_Utilization_Ratio": round(rev / limit, 3),
     }
-
-
-# (name shown, columns replaced by the typical customer's value, how to print the customer's value)
-DRIVERS = [
-    ("Number of transactions", ["Total_Trans_Ct"], lambda r: f"{r['Total_Trans_Ct']:.0f} per year"),
-    ("Total transaction amount", ["Total_Trans_Amt"], lambda r: f"${r['Total_Trans_Amt']:,.0f}"),
-    ("Change in transaction count (Q4 vs Q1)", ["Total_Ct_Chng_Q4_Q1"], lambda r: f"{r['Total_Ct_Chng_Q4_Q1']:.2f}"),
-    ("Change in transaction amount (Q4 vs Q1)", ["Total_Amt_Chng_Q4_Q1"],
-     lambda r: f"{r['Total_Amt_Chng_Q4_Q1']:.2f}"),
-    ("Revolving balance", ["Total_Revolving_Bal", "Avg_Open_To_Buy", "Avg_Utilization_Ratio"],
-     lambda r: f"${r['Total_Revolving_Bal']:,.0f}"),
-    ("Products held", ["Total_Relationship_Count"], lambda r: f"{r['Total_Relationship_Count']:.0f}"),
-    ("Inactive months", ["Months_Inactive_12_mon"], lambda r: f"{r['Months_Inactive_12_mon']:.0f}"),
-    ("Contacts with the bank", ["Contacts_Count_12_mon"], lambda r: f"{r['Contacts_Count_12_mon']:.0f}"),
-    ("Credit limit", ["Credit_Limit", "Avg_Open_To_Buy", "Avg_Utilization_Ratio"],
-     lambda r: f"${r['Credit_Limit']:,.0f}"),
-    ("Customer age", ["Customer_Age"], lambda r: f"{r['Customer_Age']:.0f}"),
-]
-
-
-def top_drivers(bundle, row, typical, p, n=4):
-    """How much each factor moves this customer's churn probability compared with a typical customer."""
-    out = []
-    for name, cols, show in DRIVERS:
-        alt = dict(row)
-        for c in cols:
-            alt[c] = typical[c]
-        delta = p - predict_churn(bundle, alt)
-        if abs(delta) >= 0.0005:
-            out.append((abs(delta), f"{name}: {show(row)}", delta * 100))
-    out.sort(reverse=True)
-    return out[:n]
 
 
 def donut(pct, color):
@@ -1006,7 +960,7 @@ def page_radar(df):
                 c.slider("Inactive months", 0, 6, key="in_inact")
                 a.slider("Count change (Q4 vs Q1)", 0.0, 3.8, step=0.01, key="in_ctchg")
                 b.slider("Amount change (Q4 vs Q1)", 0.0, 3.6, step=0.01, key="in_amtchg")
-            b1, b2, _sp = st.columns([1.4, 1, 2.2])
+            b1, b2, _sp = st.columns([1.5, 1, 3.5], gap="small")
             with b1:
                 submitted = st.form_submit_button("🔮  Predict churn risk")
             with b2:
@@ -1027,21 +981,17 @@ def page_radar(df):
 
         bundle = train_model(df)
         row = make_row(ss)
-        typical = make_row(typical_defaults(df))
         p = predict_churn(bundle, row)
 
         if p < 0.30:
             level, color, soft, ink = "Low Risk", GREEN, "#E3F4EA", "#1E7F4F"
-            advice = ("This customer is likely to stay. Keep the relationship healthy with regular offers; "
-                      "no urgent action.")
+            advice = "No need to contact this customer now."
         elif p < 0.60:
             level, color, soft, ink = "Medium Risk", "#E8A317", "#FFF1D6", "#9A6A00"
-            advice = ("Keep an eye on this customer. A check-in call or a personalised offer (e.g. cashback) "
-                      "can help.")
+            advice = "Worth a call to check in on this customer and show that the bank cares."
         else:
             level, color, soft, ink = "High Risk", RED, "#FBE0E1", "#B3262B"
-            advice = ("High chance of leaving. Contact the customer soon, ask about problems and offer a "
-                      "retention benefit (fee waiver, limit review, bundled products).")
+            advice = "Contact this customer soon and give them special attention."
         if p < 0.5:
             status = f"Likely to Stay ({(1 - p) * 100:.1f}% Retention Chance)"
             sbg, sink = "#E3F4EA", "#1E7F4F"
@@ -1049,22 +999,11 @@ def page_radar(df):
             status = f"Likely to Leave ({p * 100:.1f}% Chance)"
             sbg, sink = "#FBE0E1", "#B3262B"
 
-        drv = ""
-        for _, text, d in top_drivers(bundle, row, typical, p):
-            up = d > 0
-            c = RED if up else GREEN
-            val = f"+{d:.1f}% risk" if up else f"{d:.1f}% retention support"
-            drv += (f"<div class='drv'><span style='color: {c}'>{'▲' if up else '▼'}</span>"
-                    f"<span class='tx'>{text}</span><span class='vl' style='color: {c}'>{val}</span></div>")
-
-        if not drv:
-            drv = "<div class='drv'><span class='tx'>Every factor matches a typical customer.</span></div>"
         st.markdown(
             "<div class='res'><h3>Prediction Result</h3>"
             f"<div class='donut'>{donut(p * 100, color)}</div>"
             f"<div class='pill-row'><span class='pill' style='background: {soft}; color: {ink}'>{level}</span></div>"
             f"<div class='status' style='background: {sbg}; color: {sink}'>{status}</div>"
-            f"<div class='sub'>Top contributing drivers</div>{drv}"
             f"<div class='rec'><b>Retention recommendation</b><br>{advice}</div></div>",
             unsafe_allow_html=True)
 
