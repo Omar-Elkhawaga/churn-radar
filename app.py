@@ -178,6 +178,12 @@ div[data-testid="stElementContainer"]:has(.banner:not(.pin)), .element-container
     background: #FFFFFF; border: 2px solid #16233B; box-shadow: none; }
 [data-testid="stForm"] [data-testid="stColumn"]:last-child [data-testid="stFormSubmitButton"] button p { color: #16233B; }
 [data-testid="stForm"] [data-testid="stColumn"]:last-child [data-testid="stFormSubmitButton"] button:hover { background: #EEF2F9; }
+/* the two form buttons hug their text and sit next to each other */
+[data-testid="stForm"] [data-testid="stColumn"]:has([data-testid="stFormSubmitButton"]) {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+[data-testid="stForm"] [data-testid="stFormSubmitButton"] { width: auto !important; }
+[data-testid="stForm"] [data-testid="stFormSubmitButton"] button { width: auto !important;
+    padding: 0 1.5rem !important; white-space: nowrap; }
 /* radar result card */
 .res { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 20px; padding: 1.1rem 1.4rem 1.2rem 1.4rem;
        box-shadow: 0 2px 12px rgba(20, 30, 50, 0.07); }
@@ -960,7 +966,7 @@ def page_radar(df):
                 c.slider("Inactive months", 0, 6, key="in_inact")
                 a.slider("Count change (Q4 vs Q1)", 0.0, 3.8, step=0.01, key="in_ctchg")
                 b.slider("Amount change (Q4 vs Q1)", 0.0, 3.6, step=0.01, key="in_amtchg")
-            b1, b2, _sp = st.columns([1.5, 1, 3.5], gap="small")
+            b1, b2, _sp = st.columns([2.2, 1.3, 3], gap="small")
             with b1:
                 submitted = st.form_submit_button("🔮  Predict churn risk")
             with b2:
