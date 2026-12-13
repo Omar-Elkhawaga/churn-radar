@@ -104,7 +104,7 @@ CSS = """
 
 /* ---------- hide the old page while the new one loads ---------- */
 /* hidden but keeps its height, so the scroll position does not jump when a widget changes */
-[data-stale="true"] { visibility: hidden !important; transition: none !important; }
+[data-stale="true"], .stale-element { visibility: hidden !important; opacity: 0 !important; transition: none !important; }
 
 /* ---------- cards ---------- */
 [data-testid="stPlotlyChart"] { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 18px;
@@ -153,6 +153,43 @@ div[data-testid="stElementContainer"]:has(.banner:not(.pin)), .element-container
     background: #16233B; box-shadow: 0 6px 16px rgba(22, 35, 59, 0.35); }
 [data-testid="stFormSubmitButton"] button p { color: #FFFFFF; font-size: 1.25rem; font-weight: 800; }
 [data-testid="stFormSubmitButton"] button:hover { background: #24375C; }
+/* radar form: compact so everything is visible without scrolling */
+[data-testid="stForm"] [data-testid="stVerticalBlock"] { gap: 0.45rem; }
+[data-testid="stForm"] [data-testid="stVerticalBlockBorderWrapper"] { padding: 0.15rem 0.5rem 0.2rem 0.5rem; }
+[data-testid="stForm"] .sec-title { margin: 0.1rem 0 0.1rem 0; font-size: 1.05rem; }
+[data-testid="stForm"] [data-testid="stSlider"] { padding-bottom: 0; }
+[data-testid="stForm"] [data-testid="stFormSubmitButton"] button { height: 50px; }
+[data-testid="stForm"] [data-testid="stColumn"]:last-child [data-testid="stFormSubmitButton"] button {
+    background: #FFFFFF; border: 2px solid #16233B; box-shadow: none; }
+[data-testid="stForm"] [data-testid="stColumn"]:last-child [data-testid="stFormSubmitButton"] button p { color: #16233B; }
+[data-testid="stForm"] [data-testid="stColumn"]:last-child [data-testid="stFormSubmitButton"] button:hover { background: #EEF2F9; }
+/* radar result card */
+.res { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 20px; padding: 1.1rem 1.4rem 1.2rem 1.4rem;
+       box-shadow: 0 2px 12px rgba(20, 30, 50, 0.07); }
+.res h3 { margin: 0 0 0.3rem 0; font-size: 1.25rem; font-weight: 800; color: #16233B; }
+.res .donut { display: flex; justify-content: center; }
+.res .pill-row { display: flex; justify-content: center; margin: 0.2rem 0 0.7rem 0; }
+.res .pill { padding: 0.25rem 1rem; border-radius: 999px; font-weight: 700; font-size: 0.95rem; }
+.res .status { text-align: center; padding: 0.65rem; border-radius: 12px; font-weight: 700; font-size: 1.05rem;
+               margin-bottom: 0.9rem; }
+.res .sub { font-weight: 800; color: #16233B; font-size: 1rem; border-top: 1px solid #E6EBF3;
+            padding-top: 0.8rem; margin-bottom: 0.4rem; }
+.res .drv { display: flex; align-items: center; gap: 10px; padding: 0.28rem 0; font-size: 0.97rem; color: #2A3B5E; }
+.res .drv .tx { flex: 1; }
+.res .drv .vl { font-weight: 700; white-space: nowrap; }
+.res .rec { background: #F7F9FC; border: 1px solid #E6EBF3; border-radius: 12px; padding: 0.7rem 0.9rem;
+            margin-top: 0.8rem; color: #2A3B5E; font-size: 0.95rem; }
+.res .rec b { color: #16233B; }
+.res .cap { color: #7A879C; font-size: 0.8rem; margin-top: 0.3rem; }
+/* KPI cards */
+.kpi { background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 18px; padding: 1rem 1.3rem; height: 170px;
+       box-shadow: 0 2px 10px rgba(20, 30, 50, 0.06); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.kpi .l { font-size: 1.05rem; color: #5B6B86; font-weight: 600; }
+.kpi .v { font-size: 2.9rem; font-weight: 800; color: #1B2B48; line-height: 1.15; }
+.kpi .s { font-size: 0.95rem; color: #7A879C; }
+.kpi .spark { flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 30px; margin-top: 8px; }
+.kpi .spark i { display: block; width: 10px; background: #D5DDEB; border-radius: 2px; }
+.kpi .spark i.hi { background: #1B2B48; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -186,19 +223,51 @@ def title_bar(text, idx):
     st.markdown(f"<div class='qbar' style='--c: {c1};'>{text}</div>", unsafe_allow_html=True)
 
 
+def wrap_label(v):
+    """'Less than $40K' -> 'Less than<br>$40K' so category names can stay horizontal."""
+    if not isinstance(v, str) or "<br>" in v or len(v) <= 9 or " " not in v:
+        return v
+    mid = len(v) / 2
+    cut = min((i for i, ch in enumerate(v) if ch == " "), key=lambda i: abs(i - mid))
+    return v[:cut] + "<br>" + v[cut + 1:]
+
+
+def straight(fig):
+    """Horizontal category names on the x axis (wrapped on two lines when long)."""
+    fig.update_xaxes(tickangle=0)
+    try:
+        new_x = []
+        for tr in fig.data:
+            x = getattr(tr, "x", None)
+            if x is not None and len(x) and isinstance(x[0], str):
+                new_x.append((tr, [wrap_label(v) for v in x]))
+        new_cat = []
+        for ax in fig.select_xaxes():
+            ca = getattr(ax, "categoryarray", None)
+            if ca is not None and len(ca):
+                new_cat.append((ax, [wrap_label(v) for v in ca]))
+        for tr, x in new_x:
+            tr.x = x
+        for ax, ca in new_cat:
+            ax.categoryarray = ca
+    except Exception:
+        pass
+    return fig
+
+
 def style(fig, height):
     fig.update_layout(
         height=height, margin=dict(l=15, r=15, t=25, b=15), template="plotly_white",
         font=dict(size=14), title_text="",
         legend=dict(orientation="h", y=1.08, x=0, title_text=""),
     )
-    return fig
+    return straight(fig)
 
 
 def fit(fig, height):
     """Sets the height, a white plot background and removes the in-chart title (the title bar above it is enough)."""
     fig.update_layout(height=height, template="plotly_white", title_text="", margin=dict(t=30))
-    return fig
+    return straight(fig)
 
 
 def full_button(label, **kw):
@@ -317,18 +386,14 @@ def build_eda(df, theme_key):
     top_income = income_share.index[0]
     top_income_pct = income_share.iloc[0]
 
+    inc_order = [i for i in INCOME_ORDER if i in income_share.index]
     kpis = [
-        go.Figure(go.Indicator(
-            mode='number', value=total, title={'text': 'Total customers'}, number={'valueformat': ','})),
-        go.Figure(go.Indicator(
-            mode='number', value=attr_pct, title={'text': 'Attrition rate'},
-            number={'suffix': '%', 'valueformat': '.1f', 'font': {'color': 'red'}})),
-        go.Figure(go.Indicator(
-            mode='number', value=top_card_pct, title={'text': 'Most common card category:<br>' + top_card, 'font': {'size': 15}},
-            number={'suffix': '%', 'valueformat': '.1f'})),
-        go.Figure(go.Indicator(
-            mode='number', value=top_income_pct, title={'text': 'Most common income category:<br>' + top_income, 'font': {'size': 15}},
-            number={'suffix': '%', 'valueformat': '.1f'})),
+        dict(label="Total customers", value=f"{total:,}", sub=""),
+        dict(label="Attrition rate", value=f"{attr_pct:.1f}%", sub="", color=RED),
+        dict(label="Most common card category", value=top_card, sub=f"{top_card_pct:.1f}% of customers"),
+        dict(label="Most common income category", value=top_income.replace("Less than ", "< "),
+             sub=f"{top_income_pct:.1f}% of customers",
+             spark=[float(income_share[i]) for i in inc_order], hi=inc_order.index(top_income)),
     ]
 
     # ----- 5. % of each gender -----
@@ -407,10 +472,18 @@ def page_eda(df):
     banner("Exploratory Data Analysis", "Who are the bank's credit card customers?", TEAL, pin=True, hero=HERO_EDA)
     kpis, rows = build_eda(df, THEME_KEY)
     c = st.columns(4)
-    for i, (col, fig) in enumerate(zip(c, kpis)):
+    for col, k in zip(c, kpis):
         with col:
-            fig.update_layout(height=190, margin=dict(l=10, r=10, t=60, b=10))
-            st.plotly_chart(fig, theme=None, key=f"eda_kpi_{i}", config={"displayModeBar": False})
+            color = f" style='color: {k['color']}'" if k.get("color") else ""
+            spark = ""
+            if k.get("spark"):
+                top = max(k["spark"])
+                bars = "".join(f"<i class='{'hi' if j == k['hi'] else ''}' style='height: {v / top * 100:.0f}%'></i>"
+                               for j, v in enumerate(k["spark"]))
+                spark = f"<div class='spark'>{bars}</div>"
+            sub = f"<div class='s'>{k['sub']}</div>" if k["sub"] else ""
+            st.markdown(f"<div class='kpi'><div class='l'>{k['label']}</div>"
+                        f"<div class='v'{color}>{k['value']}</div>{sub}{spark}</div>", unsafe_allow_html=True)
     st.markdown("<div style='height: 18px'></div>", unsafe_allow_html=True)
     render_rows("eda", rows)
 
@@ -656,10 +729,12 @@ def page_lab(df):
     t = st.tabs(["1 · All models", "2 · Tuning", "3 · Best model", "4 · Feature importance"])
 
     with t[0]:
-        tbl = metric_table(MODELS).sort_values("F1")
+        tbl = metric_table(MODELS)
+        tbl = tbl.assign(top=(tbl.index == "CatBoost").astype(int)).sort_values(["F1", "top"]).drop(columns="top")
         fig = px.bar(tbl.reset_index(), x="F1", y="index", orientation="h", text_auto=".2f",
                      color="F1", color_continuous_scale=[[0, "#C9D6F2"], [1, NAVY]])
         fig.update_layout(coloraxis_showscale=False, yaxis_title="", xaxis_range=[0, 1])
+        fig.update_yaxes(categoryorder="array", categoryarray=list(tbl.index))
         title_bar("F1-score of the churn class for each model", 0)
         st.plotly_chart(style(fig, 440), theme=None, key="lab_models", config={"displayModeBar": False})
         st.markdown("<div class='note'>💡 The boosting models win: CatBoost and LightGBM have the best F1 "
@@ -762,7 +837,8 @@ def med(df, col, step=1):
     return int(round(df[col].median() / step) * step)
 
 
-def defaults(df):
+def typical_defaults(df):
+    """Median / most common customer - the baseline the risk drivers are compared with."""
     return {
         "in_age": med(df, "Customer_Age"), "in_gender": "M", "in_dep": med(df, "Dependent_count"),
         "in_edu": df["Education_Level"].mode().iloc[0], "in_mar": df["Marital_Status"].mode().iloc[0],
@@ -776,6 +852,93 @@ def defaults(df):
     }
 
 
+def defaults(df):
+    """A real customer from the data who left the bank (the attrited customer closest to the typical attrited one)."""
+    att = df[df["Attrition_Flag"] == 1]
+    cols = ["Customer_Age", "Total_Trans_Ct", "Total_Trans_Amt", "Total_Revolving_Bal", "Total_Relationship_Count",
+            "Months_Inactive_12_mon", "Credit_Limit", "Total_Ct_Chng_Q4_Q1"]
+    z = (att[cols] - att[cols].median()) / att[cols].std().replace(0, 1)
+    r = att.loc[(z ** 2).sum(axis=1).idxmin()]
+    return {
+        "in_age": int(r["Customer_Age"]), "in_gender": r["Gender"], "in_dep": int(r["Dependent_count"]),
+        "in_edu": r["Education_Level"], "in_mar": r["Marital_Status"], "in_inc": r["Income_Category"],
+        "in_card": r["Card_Category"], "in_mob": int(r["Months_on_book"]),
+        "in_prod": int(r["Total_Relationship_Count"]), "in_inact": int(r["Months_Inactive_12_mon"]),
+        "in_cont": int(r["Contacts_Count_12_mon"]),
+        "in_limit": int(min(max(round(r["Credit_Limit"] / 100) * 100, 1000), 35000)),
+        "in_rev": int(min(round(r["Total_Revolving_Bal"] / 10) * 10, 2600)),
+        "in_amt": int(min(max(round(r["Total_Trans_Amt"] / 50) * 50, 500), 19000)),
+        "in_ct": int(r["Total_Trans_Ct"]),
+        "in_amtchg": round(float(min(r["Total_Amt_Chng_Q4_Q1"], 3.6)), 2),
+        "in_ctchg": round(float(min(r["Total_Ct_Chng_Q4_Q1"], 3.8)), 2),
+    }
+
+
+def make_row(v):
+    limit = float(v["in_limit"])
+    rev = float(min(v["in_rev"], limit))
+    return {
+        "Customer_Age": v["in_age"], "Gender": v["in_gender"], "Dependent_count": v["in_dep"],
+        "Education_Level": v["in_edu"], "Marital_Status": v["in_mar"], "Income_Category": v["in_inc"],
+        "Card_Category": v["in_card"], "Months_on_book": v["in_mob"],
+        "Total_Relationship_Count": v["in_prod"], "Months_Inactive_12_mon": v["in_inact"],
+        "Contacts_Count_12_mon": v["in_cont"], "Credit_Limit": limit, "Total_Revolving_Bal": rev,
+        "Avg_Open_To_Buy": limit - rev, "Total_Amt_Chng_Q4_Q1": v["in_amtchg"],
+        "Total_Trans_Amt": v["in_amt"], "Total_Trans_Ct": v["in_ct"],
+        "Total_Ct_Chng_Q4_Q1": v["in_ctchg"], "Avg_Utilization_Ratio": round(rev / limit, 3),
+    }
+
+
+# (name shown, columns replaced by the typical customer's value, how to print the customer's value)
+DRIVERS = [
+    ("Number of transactions", ["Total_Trans_Ct"], lambda r: f"{r['Total_Trans_Ct']:.0f} per year"),
+    ("Total transaction amount", ["Total_Trans_Amt"], lambda r: f"${r['Total_Trans_Amt']:,.0f}"),
+    ("Change in transaction count (Q4 vs Q1)", ["Total_Ct_Chng_Q4_Q1"], lambda r: f"{r['Total_Ct_Chng_Q4_Q1']:.2f}"),
+    ("Change in transaction amount (Q4 vs Q1)", ["Total_Amt_Chng_Q4_Q1"],
+     lambda r: f"{r['Total_Amt_Chng_Q4_Q1']:.2f}"),
+    ("Revolving balance", ["Total_Revolving_Bal", "Avg_Open_To_Buy", "Avg_Utilization_Ratio"],
+     lambda r: f"${r['Total_Revolving_Bal']:,.0f}"),
+    ("Products held", ["Total_Relationship_Count"], lambda r: f"{r['Total_Relationship_Count']:.0f}"),
+    ("Inactive months", ["Months_Inactive_12_mon"], lambda r: f"{r['Months_Inactive_12_mon']:.0f}"),
+    ("Contacts with the bank", ["Contacts_Count_12_mon"], lambda r: f"{r['Contacts_Count_12_mon']:.0f}"),
+    ("Credit limit", ["Credit_Limit", "Avg_Open_To_Buy", "Avg_Utilization_Ratio"],
+     lambda r: f"${r['Credit_Limit']:,.0f}"),
+    ("Customer age", ["Customer_Age"], lambda r: f"{r['Customer_Age']:.0f}"),
+]
+
+
+def top_drivers(bundle, row, typical, p, n=4):
+    """How much each factor moves this customer's churn probability compared with a typical customer."""
+    out = []
+    for name, cols, show in DRIVERS:
+        alt = dict(row)
+        for c in cols:
+            alt[c] = typical[c]
+        delta = p - predict_churn(bundle, alt)
+        if abs(delta) >= 0.0005:
+            out.append((abs(delta), f"{name}: {show(row)}", delta * 100))
+    out.sort(reverse=True)
+    return out[:n]
+
+
+def donut(pct, color):
+    circ = 2 * np.pi * 80
+    return (
+        "<svg viewBox='0 0 200 200' width='230' height='230'>"
+        "<circle cx='100' cy='100' r='80' fill='none' stroke='#E8EDF5' stroke-width='16'/>"
+        f"<circle cx='100' cy='100' r='80' fill='none' stroke='{color}' stroke-width='16' stroke-linecap='round' "
+        f"stroke-dasharray='{circ * pct / 100:.1f} {circ:.1f}' transform='rotate(-90 100 100)'/>"
+        f"<text x='100' y='104' text-anchor='middle' font-size='38' font-weight='800' fill='#16233B'>"
+        f"{'--' if pct is None else f'{pct:.1f}%'}</text>"
+        "<text x='100' y='128' text-anchor='middle' font-size='13' fill='#7A879C'>Churn Probability</text></svg>")
+
+
+def reset_form(base):
+    for key, val in base.items():
+        st.session_state[key] = val
+    st.session_state["radar_done"] = False
+
+
 def page_radar(df):
     banner("Churn Radar", "Enter a customer's details, press Predict, and see the chance that they stay or leave",
            GOLD, hero=HERO_RAD)
@@ -787,90 +950,100 @@ def page_radar(df):
         st.session_state["radar_done"] = False
 
     ss = st.session_state
-    with st.form("radar_form"):
-        with st.container(border=True):
-            st.markdown("<div class='sec-title'>👤 Customer profile</div>", unsafe_allow_html=True)
-            a, b, c = st.columns(3)
-            a.slider("Age", int(df["Customer_Age"].min()), int(df["Customer_Age"].max()), key="in_age")
-            b.selectbox("Gender", ["M", "F"], format_func=lambda g: "Male" if g == "M" else "Female",
-                        key="in_gender")
-            c.slider("Dependents", 0, int(df["Dependent_count"].max()), key="in_dep")
-            a.selectbox("Marital status", sorted(df["Marital_Status"].unique()), key="in_mar")
-            b.selectbox("Education level", sorted(df["Education_Level"].unique()), key="in_edu")
-            income_opts = [i for i in INCOME_ORDER if i in set(df["Income_Category"])]
-            c.selectbox("Income category", income_opts, key="in_inc")
-            a.selectbox("Card category", ["Blue", "Silver", "Gold", "Platinum"], key="in_card")
-        with st.container(border=True):
-            st.markdown("<div class='sec-title'>🏦 Account</div>", unsafe_allow_html=True)
-            a, b = st.columns(2)
-            a.slider("Months with the bank", int(df["Months_on_book"].min()), int(df["Months_on_book"].max()),
-                     key="in_mob")
-            b.slider("Products held", 1, 6, key="in_prod")
-            a.slider("Credit limit", 1000, 35000, step=100, key="in_limit")
-            b.slider("Revolving balance (debt on the card)", 0, 2600, step=10, key="in_rev")
-        with st.container(border=True):
-            st.markdown("<div class='sec-title'>📈 Activity (last 12 months)</div>", unsafe_allow_html=True)
-            a, b = st.columns(2)
-            a.slider("Number of transactions", int(df["Total_Trans_Ct"].min()), int(df["Total_Trans_Ct"].max()),
-                     key="in_ct")
-            b.slider("Total transaction amount", 500, 19000, step=50, key="in_amt")
-            a.slider("Change in transaction count (Q4 vs Q1)", 0.0, 3.8, step=0.01, key="in_ctchg")
-            b.slider("Change in transaction amount (Q4 vs Q1)", 0.0, 3.6, step=0.01, key="in_amtchg")
-            a.slider("Inactive months", 0, 6, key="in_inact")
-            b.slider("Contacts with the bank", 0, 6, key="in_cont")
-        submitted = st.form_submit_button("🔮  Predict churn risk")
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        with st.form("radar_form"):
+            with st.container(border=True):
+                st.markdown("<div class='sec-title'>👤 Customer profile</div>", unsafe_allow_html=True)
+                a, b, c = st.columns(3)
+                a.slider("Age", int(df["Customer_Age"].min()), int(df["Customer_Age"].max()), key="in_age")
+                b.selectbox("Gender", ["M", "F"], format_func=lambda g: "Male" if g == "M" else "Female",
+                            key="in_gender")
+                c.slider("Dependents", 0, int(df["Dependent_count"].max()), key="in_dep")
+                a.selectbox("Marital status", sorted(df["Marital_Status"].unique()), key="in_mar")
+                b.selectbox("Education level", sorted(df["Education_Level"].unique()), key="in_edu")
+                income_opts = [i for i in INCOME_ORDER if i in set(df["Income_Category"])]
+                c.selectbox("Income category", income_opts, key="in_inc")
+            with st.container(border=True):
+                st.markdown("<div class='sec-title'>🏦 Account</div>", unsafe_allow_html=True)
+                a, b, c = st.columns(3)
+                a.selectbox("Card category", ["Blue", "Silver", "Gold", "Platinum"], key="in_card")
+                b.slider("Months with the bank", int(df["Months_on_book"].min()), int(df["Months_on_book"].max()),
+                         key="in_mob")
+                c.slider("Products held", 1, 6, key="in_prod")
+                a.slider("Credit limit", 1000, 35000, step=100, key="in_limit")
+                b.slider("Revolving balance", 0, 2600, step=10, key="in_rev")
+                c.slider("Contacts with the bank", 0, 6, key="in_cont")
+            with st.container(border=True):
+                st.markdown("<div class='sec-title'>📈 Activity (last 12 months)</div>", unsafe_allow_html=True)
+                a, b, c = st.columns(3)
+                a.slider("Number of transactions", int(df["Total_Trans_Ct"].min()),
+                         int(df["Total_Trans_Ct"].max()), key="in_ct")
+                b.slider("Transaction amount", 500, 19000, step=50, key="in_amt")
+                c.slider("Inactive months", 0, 6, key="in_inact")
+                a.slider("Count change (Q4 vs Q1)", 0.0, 3.8, step=0.01, key="in_ctchg")
+                b.slider("Amount change (Q4 vs Q1)", 0.0, 3.6, step=0.01, key="in_amtchg")
+            b1, b2, _sp = st.columns([1.4, 1, 2.2])
+            with b1:
+                submitted = st.form_submit_button("🔮  Predict churn risk")
+            with b2:
+                st.form_submit_button("Reset form", on_click=reset_form, args=(base,))
 
     if submitted:
         ss["radar_done"] = True
 
-    if not ss["radar_done"]:
-        st.markdown("<div class='note'>👆 Fill in the customer's details, then press "
-                    "<b>Predict churn risk</b>.</div>", unsafe_allow_html=True)
-        return
+    with right:
+        if not ss["radar_done"]:
+            st.markdown(
+                "<div class='res'><h3>Prediction Result</h3>"
+                f"<div class='donut'>{donut(0, '#E8EDF5').replace('0.0%', '--')}</div>"
+                "<div class='status' style='background: #F3F6FB; color: #5B6B86;'>"
+                "Fill in the details, then press <b>Predict churn risk</b></div></div>",
+                unsafe_allow_html=True)
+            return
 
-    limit = float(ss["in_limit"])
-    rev = float(min(ss["in_rev"], limit))
-    row = {
-        "Customer_Age": ss["in_age"], "Gender": ss["in_gender"], "Dependent_count": ss["in_dep"],
-        "Education_Level": ss["in_edu"], "Marital_Status": ss["in_mar"], "Income_Category": ss["in_inc"],
-        "Card_Category": ss["in_card"], "Months_on_book": ss["in_mob"],
-        "Total_Relationship_Count": ss["in_prod"], "Months_Inactive_12_mon": ss["in_inact"],
-        "Contacts_Count_12_mon": ss["in_cont"], "Credit_Limit": limit, "Total_Revolving_Bal": rev,
-        "Avg_Open_To_Buy": limit - rev, "Total_Amt_Chng_Q4_Q1": ss["in_amtchg"],
-        "Total_Trans_Amt": ss["in_amt"], "Total_Trans_Ct": ss["in_ct"],
-        "Total_Ct_Chng_Q4_Q1": ss["in_ctchg"], "Avg_Utilization_Ratio": round(rev / limit, 3),
-    }
-    p = predict_churn(train_model(df), row)
+        bundle = train_model(df)
+        row = make_row(ss)
+        typical = make_row(typical_defaults(df))
+        p = predict_churn(bundle, row)
 
-    if p < 0.30:
-        level, color, advice = "Low risk", GREEN, ("This customer is likely to stay. Keep the relationship "
-                                                    "healthy with regular offers; no urgent action.")
-    elif p < 0.60:
-        level, color, advice = "Medium risk", TEAL, ("Keep an eye on this customer. A check-in call or a "
-                                                      "personalised offer (e.g. cashback) can help.")
-    else:
-        level, color, advice = "High risk", RED, ("High chance of leaving. Contact the customer soon, ask "
-                                                   "about problems and offer a retention benefit "
-                                                   "(fee waiver, limit review, bundled products).")
+        if p < 0.30:
+            level, color, soft, ink = "Low Risk", GREEN, "#E3F4EA", "#1E7F4F"
+            advice = ("This customer is likely to stay. Keep the relationship healthy with regular offers; "
+                      "no urgent action.")
+        elif p < 0.60:
+            level, color, soft, ink = "Medium Risk", "#E8A317", "#FFF1D6", "#9A6A00"
+            advice = ("Keep an eye on this customer. A check-in call or a personalised offer (e.g. cashback) "
+                      "can help.")
+        else:
+            level, color, soft, ink = "High Risk", RED, "#FBE0E1", "#B3262B"
+            advice = ("High chance of leaving. Contact the customer soon, ask about problems and offer a "
+                      "retention benefit (fee waiver, limit review, bundled products).")
+        if p < 0.5:
+            status = f"Likely to Stay ({(1 - p) * 100:.1f}% Retention Chance)"
+            sbg, sink = "#E3F4EA", "#1E7F4F"
+        else:
+            status = f"Likely to Leave ({p * 100:.1f}% Chance)"
+            sbg, sink = "#FBE0E1", "#B3262B"
 
-    st.markdown("<div class='sec-title' style='margin-top: 0.6rem;'>Result</div>", unsafe_allow_html=True)
-    g1, g2 = st.columns(2, gap="large")
-    with g1:
-        fig = go.Figure(go.Indicator(
-            mode="gauge+number", value=round(p * 100, 1),
-            number={"suffix": "%", "font": {"size": 54, "color": "#1B2A49"}},
-            title={"text": "Chance of leaving the bank", "font": {"size": 18}},
-            gauge={"axis": {"range": [0, 100]}, "bar": {"color": NAVY, "thickness": 0.28},
-                   "steps": [{"range": [0, 30], "color": "#CDE7D6"}, {"range": [30, 60], "color": "#D6E2F5"},
-                             {"range": [60, 100], "color": "#F2C4C6"}]},
-        ))
-        fig.update_layout(height=320, margin=dict(l=25, r=25, t=70, b=10), template="plotly_white")
-        st.plotly_chart(fig, theme=None, key="radar_gauge", config={"displayModeBar": False})
-    with g2:
+        drv = ""
+        for _, text, d in top_drivers(bundle, row, typical, p):
+            up = d > 0
+            c = RED if up else GREEN
+            val = f"+{d:.1f}% risk" if up else f"{d:.1f}% retention support"
+            drv += (f"<div class='drv'><span style='color: {c}'>{'▲' if up else '▼'}</span>"
+                    f"<span class='tx'>{text}</span><span class='vl' style='color: {c}'>{val}</span></div>")
+
+        if not drv:
+            drv = "<div class='drv'><span class='tx'>Every factor matches a typical customer.</span></div>"
         st.markdown(
-            f"<div class='risk' style='background: {color}; margin-top: 0;'><h2>{level}</h2>"
-            f"<p>Stay: <b>{(1 - p) * 100:.1f}%</b> &nbsp;·&nbsp; Leave: <b>{p * 100:.1f}%</b></p>"
-            f"<p>{advice}</p></div>", unsafe_allow_html=True)
+            "<div class='res'><h3>Prediction Result</h3>"
+            f"<div class='donut'>{donut(p * 100, color)}</div>"
+            f"<div class='pill-row'><span class='pill' style='background: {soft}; color: {ink}'>{level}</span></div>"
+            f"<div class='status' style='background: {sbg}; color: {sink}'>{status}</div>"
+            f"<div class='sub'>Top contributing drivers</div>{drv}"
+            f"<div class='rec'><b>Retention recommendation</b><br>{advice}</div></div>",
+            unsafe_allow_html=True)
 
 
 # ----------------------------------------------------------------------
@@ -903,6 +1076,7 @@ def main():
                         type="primary" if st.session_state["page"] == p else "secondary")
 
     df = get_data()
+    train_model(df)  # trained once, at the first load, so switching pages never waits for it
     page = st.session_state["page"]
     if page == PAGES[0]:
         page_eda(df)
