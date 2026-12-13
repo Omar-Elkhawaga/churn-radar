@@ -153,6 +153,21 @@ div[data-testid="stElementContainer"]:has(.banner:not(.pin)), .element-container
     background: #16233B; box-shadow: 0 6px 16px rgba(22, 35, 59, 0.35); }
 [data-testid="stFormSubmitButton"] button p { color: #FFFFFF; font-size: 1.25rem; font-weight: 800; }
 [data-testid="stFormSubmitButton"] button:hover { background: #24375C; }
+/* sidebar open / close arrows: plain double arrows, always visible */
+[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button { background: transparent !important; box-shadow: none !important;
+    border: none !important; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"],
+[data-testid="stSidebarCollapseButton"] button, [data-testid="collapsedControl"] {
+    opacity: 1 !important; visibility: visible !important; }
+[data-testid="stExpandSidebarButton"] > *, [data-testid="collapsedControl"] button > *,
+[data-testid="stSidebarCollapseButton"] button > * { display: none !important; }
+[data-testid="stExpandSidebarButton"]::after, [data-testid="collapsedControl"] button::after {
+    content: "»"; font-family: Arial, Helvetica, sans-serif !important; color: #16233B; font-size: 38px;
+    font-weight: 700; line-height: 1; }
+[data-testid="stSidebarCollapseButton"] button::after {
+    content: "«"; font-family: Arial, Helvetica, sans-serif !important; color: #FFFFFF; font-size: 38px;
+    font-weight: 700; line-height: 1; }
 /* radar form: compact so everything is visible without scrolling */
 [data-testid="stForm"] [data-testid="stVerticalBlock"] { gap: 0.45rem; }
 [data-testid="stForm"] [data-testid="stVerticalBlockBorderWrapper"] { padding: 0.15rem 0.5rem 0.2rem 0.5rem; }
@@ -300,14 +315,22 @@ def progress_js():
         components.html(
             """<script>
             const w = window.parent, d = w.document;
-            if (w.__progTimer) w.clearInterval(w.__progTimer);
-            w.__progTimer = w.setInterval(() => {
-              const sc = d.querySelector('[data-testid="stMain"]') || d.querySelector('section.main');
-              const bar = d.querySelector('.prog-fill');
-              if (!sc || !bar) return;
-              const max = sc.scrollHeight - sc.clientHeight;
-              bar.style.width = (max > 0 ? Math.min(100, sc.scrollTop / max * 100) : 0) + '%';
-            }, 80);
+            if (w.__progHandler) d.removeEventListener('scroll', w.__progHandler, true);
+            let busy = false;
+            w.__progHandler = () => {
+              if (busy) return;
+              busy = true;
+              w.requestAnimationFrame(() => {
+                busy = false;
+                const sc = d.querySelector('[data-testid="stMain"]') || d.querySelector('section.main');
+                const bar = d.querySelector('.prog-fill');
+                if (!sc || !bar) return;
+                const max = sc.scrollHeight - sc.clientHeight;
+                bar.style.width = (max > 0 ? Math.min(100, sc.scrollTop / max * 100) : 0) + '%';
+              });
+            };
+            d.addEventListener('scroll', w.__progHandler, true);
+            w.__progHandler();
             </script>""",
             height=0,
         )
@@ -371,7 +394,7 @@ def with_status(df):
 # ----------------------------------------------------------------------
 # Page 1 - EDA  (same charts, colours and settings as the notebook)
 # ----------------------------------------------------------------------
-@st.cache_data(show_spinner=False)
+@st.cache_resource(show_spinner=False)
 def build_eda(df, theme_key):
     colors = COLORS
     n = len(df)
@@ -491,7 +514,7 @@ def page_eda(df):
 # ----------------------------------------------------------------------
 # Page 2 - What drives attrition  (same charts, colours and settings as the notebook)
 # ----------------------------------------------------------------------
-@st.cache_data(show_spinner=False)
+@st.cache_resource(show_spinner=False)
 def build_drivers(df, theme_key):
     colors = COLORS
     d = df.assign(Status=df['Attrition_Flag'].map({0: 'Existing', 1: 'Attrited'}))
